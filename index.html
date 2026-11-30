@@ -113,9 +113,7 @@
       <span class="sobretitulo">UM CAMINHO DE DESCOBERTAS</span>
       <h2>Entre em um universo de possibilidades.</h2>
       <p>
-        O Tarô é uma linguagem de símbolos, arquétipos e histórias.
-        Aqui você aprende a compreender suas cartas e desenvolver
-        sua própria forma de interpretar cada leitura.
+        O Tarô é uma ferramenta de autoconhecimento e interpretação que utiliza 78 cartas para explorar diferentes aspectos da vida. Ao longo do curso, você aprenderá o significado de cada carta, compreenderá suas aplicações no amor, trabalho e finanças e desenvolverá a capacidade de realizar leituras com mais segurança, clareza e autonomia.
       </p>
     </section>
 
@@ -182,11 +180,11 @@
             aria-expanded="false"
             onclick="
               const texto = document.getElementById('descricao-menores');
-           const menoresAberto = texto.hidden;
-     texto.hidden = !menoresAberto;
-       texto.style.display = menoresAberto ? 'block' : 'none';
-             this.setAttribute('aria-expanded', menoresAberto);
-            this.textContent = menoresAberto ? 'Fechar explicação ↑' : 'Conhecer os Arcanos →';
+              const menoresAberto = texto.hidden;
+              texto.hidden = !menoresAberto;
+              texto.style.display = menoresAberto ? 'block' : 'none';
+              this.setAttribute('aria-expanded', menoresAberto);
+              this.textContent = menoresAberto ? 'Fechar explicação ↑' : 'Conhecer os Arcanos →';
             ">
             Conhecer os Arcanos →
           </button>
@@ -370,8 +368,22 @@
             Acesse sua formação e acompanhe seus estudos
             sobre os 78 arcanos.
           </p>
-          <button onclick="abrirAulas()">
+          <button type="button" onclick="abrirAulas()">
             ACESSAR AULAS →
+          </button>
+        </div>
+
+        <!-- NOVA ÁREA: METODOLOGIA DE TIRAGEM -->
+
+        <div class="area-aluno-card">
+          <div class="curso-icone">✧</div>
+          <h3>Metodologia de Tiragem</h3>
+          <p>
+            Aprenda a formular perguntas, escolher métodos
+            de tiragem e interpretar as cartas em conjunto.
+          </p>
+          <button type="button" onclick="abrirMetodologia()">
+            ACESSAR METODOLOGIA →
           </button>
         </div>
 
@@ -442,6 +454,70 @@
         <button class="botao-voltar" onclick="abrirCartas('maiores')">
           Voltar à biblioteca
         </button>
+      </div>
+    </section>
+
+    <!-- NOVA TELA: BIBLIOTECA DE METODOLOGIA DE TIRAGEM -->
+
+    <section class="tela-interna" id="tela-metodologia" hidden>
+      <div class="painel painel-biblioteca">
+        <span class="sobretitulo">✧ APROFUNDANDO SEUS ESTUDOS ✧</span>
+
+        <h2>Metodologia de Tiragem</h2>
+
+        <p>
+          Aprenda diferentes métodos de tiragem e desenvolva
+          sua capacidade de interpretar as cartas com clareza.
+        </p>
+
+        <div id="lista-aulas-metodologia" class="cartas-grid">
+          <!-- As aulas serão carregadas pelo Supabase -->
+        </div>
+
+        <button class="botao-voltar" type="button"
+          onclick="mostrarTela('aluno')">
+          Voltar à área do aluno
+        </button>
+      </div>
+    </section>
+
+    <!-- NOVA TELA: AULA INDIVIDUAL DE METODOLOGIA -->
+
+    <section class="tela-interna" id="tela-aula-metodologia" hidden>
+      <div class="painel painel-aula">
+
+        <button class="botao-voltar" type="button"
+          onclick="voltarMetodologia()">
+          ← Voltar às aulas
+        </button>
+
+        <span class="sobretitulo">✧ ESCOLA DE TARÔ ÉTER ✧</span>
+
+        <h2 id="metodologia-aula-titulo">
+          Aula de Metodologia
+        </h2>
+
+        <p id="metodologia-aula-introducao"></p>
+
+        <div id="metodologia-aula-conteudo">
+          <!-- Conteúdo da aula carregado pelo Supabase -->
+        </div>
+
+        <div class="navegacao-aulas">
+          <button type="button" id="metodologia-aula-anterior">
+            ← Aula anterior
+          </button>
+
+          <button type="button" id="metodologia-aula-proxima">
+            Próxima aula →
+          </button>
+        </div>
+
+        <button class="botao-voltar" type="button"
+          onclick="voltarMetodologia()">
+          Voltar à metodologia
+        </button>
+
       </div>
     </section>
 
