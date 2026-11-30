@@ -91,6 +91,14 @@ let indiceCartaAtual = 0;
 
 
 // ==========================================
+// ESTADO DA METODOLOGIA DE TIRAGEM
+// ==========================================
+
+let aulasMetodologia = [];
+let indiceAulaMetodologiaAtual = 0;
+
+
+// ==========================================
 // CONTROLE DAS TELAS
 // ==========================================
 
@@ -109,11 +117,11 @@ function mostrarTela(tela) {
     "pagamento",
     "aluno",
     "arcanos-maiores",
-    "aula-carta"
+    "aula-carta",
+    "metodologia",
+    "aula-metodologia"
   ];
 
-  // Controla as seções públicas.
-  // Quando a tela for "inicio", todas as seções públicas aparecem.
   secoesPublicas.forEach(function(id) {
 
     const elemento = document.getElementById(id);
@@ -130,7 +138,6 @@ function mostrarTela(tela) {
 
   });
 
-  // Controla as telas internas.
   telasInternas.forEach(function(nome) {
 
     const elemento = document.getElementById("tela-" + nome);
@@ -895,10 +902,6 @@ async function abrirCartas(tipo) {
     tipoBibliotecaAtual =
       tipo === "menores" ? "menores" : "maiores";
 
-    // Só inicia no naipe de Paus quando entra
-    // nos Arcanos Menores vindo de outra biblioteca.
-    // Ao voltar de uma aula, mantém o naipe selecionado.
-
     if (
       tipoBibliotecaAtual === "menores" &&
       tipoAnterior !== "menores"
@@ -975,9 +978,6 @@ async function abrirAulaCarta(indice) {
 
     if (tipoBibliotecaAtual === "menores") {
 
-      // A tabela dos Arcanos Menores não possui
-      // o campo imagem. Por isso, ele não é consultado.
-
       consulta = clienteSupabase
         .from("aulas_arcanos_menores")
         .select(
@@ -1044,35 +1044,398 @@ async function abrirAulaCarta(indice) {
 
 
 // ==========================================
-// CRIAR PARÁGRAFOS COM SEGURANÇA
+// FORMATAR CONTEÚDO DAS AULAS
+// TÍTULOS, NEGRITOS, LISTAS E DIAGRAMAS
 // ==========================================
 
 function adicionarParagrafos(container, texto) {
 
-  if (!texto) {
-    return;
+  if (!texto) return;
+
+  // Adiciona os estilos dos diagramas apenas uma vez.
+
+  if (!document.getElementById("estilos-diagramas-tiragem")) {
+
+    const estilo = document.createElement("style");
+
+    estilo.id = "estilos-diagramas-tiragem";
+
+    estilo.textContent = `
+      .diagrama-tiragem {
+        width: 100%;
+        max-width: 560px;
+        margin: 24px auto 30px;
+        padding: 24px 16px;
+        background: #f3f9ff;
+        border: 1px solid #d9e8f5;
+        border-radius: 14px;
+        box-sizing: border-box;
+      }
+
+      .diagrama-linha {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 12px;
+        margin: 12px 0;
+        min-height: 76px;
+      }
+
+      .diagrama-carta {
+        width: 58px;
+        height: 76px;
+        flex: 0 0 58px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: #ffffff;
+        border: 1px solid #d6b46a;
+        border-radius: 8px;
+        color: #315777;
+        font-family: 'Cinzel', serif;
+        font-size: 24px;
+        font-weight: 600;
+        box-shadow: 0 3px 8px rgba(49, 87, 119, 0.08);
+        box-sizing: border-box;
+      }
+
+      .diagrama-cruz-celta {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        grid-template-rows: repeat(5, 76px);
+        gap: 9px;
+        align-items: center;
+        justify-items: center;
+        max-width: 510px;
+        margin: 24px auto 30px;
+        padding: 18px 10px;
+        background: #f3f9ff;
+        border: 1px solid #d9e8f5;
+        border-radius: 14px;
+        box-sizing: border-box;
+      }
+
+      .diagrama-cruz-celta .diagrama-carta {
+        width: 100%;
+        max-width: 58px;
+        min-width: 0;
+      }
+
+      @media (max-width: 480px) {
+
+        .diagrama-tiragem {
+          padding: 16px 8px;
+        }
+
+        .diagrama-linha {
+          gap: 7px;
+          min-height: 66px;
+        }
+
+        .diagrama-carta {
+          width: 48px;
+          height: 66px;
+          flex-basis: 48px;
+          font-size: 21px;
+        }
+
+        .diagrama-cruz-celta {
+          grid-template-rows: repeat(5, 66px);
+          gap: 5px;
+          padding: 12px 5px;
+        }
+
+      }
+    `;
+
+    document.head.appendChild(estilo);
+
   }
 
-  const paragrafos = String(texto)
+  const linhas = String(texto)
     .replace(/\r\n/g, "\n")
     .trim()
-    .split(/\n\s*\n/);
+    .split("\n");
 
-  paragrafos.forEach(function(conteudoParagrafo) {
+  let listaAtual = null;
 
-    const textoLimpo = conteudoParagrafo.trim();
+  function encerrarLista() {
 
-    if (!textoLimpo) {
-      return;
+    if (listaAtual) {
+      container.appendChild(listaAtual);
+      listaAtual = null;
     }
+
+  }
+
+  // Formata textos em negrito.
+
+  function formatarTexto(elemento, conteudo) {
+
+    const partes = conteudo.split(/(\*\*.*?\*\*)/g);
+
+    partes.forEach(function(parte) {
+
+      if (parte.startsWith("**") && parte.endsWith("**")) {
+
+        const negrito = document.createElement("strong");
+
+        negrito.textContent = parte.slice(2, -2);
+
+        elemento.appendChild(negrito);
+
+      } else {
+
+        elemento.appendChild(
+          document.createTextNode(parte)
+        );
+
+      }
+
+    });
+
+  }
+
+  // Reconhece linhas com números entre colchetes.
+
+  function ehLinhaDeDiagrama(linha) {
+
+    return /^\s*\[\d+\](?:\s+\[\d+\])*\s*$/.test(linha);
+
+  }
+
+  // Cria cada quadrinho numerado.
+
+  function criarCartaDiagrama(numero) {
+
+    const carta = document.createElement("div");
+
+    carta.className = "diagrama-carta";
+    carta.textContent = numero;
+
+    return carta;
+
+  }
+
+  // Monta o diagrama da tiragem.
+
+  function criarDiagrama(linhasDiagrama) {
+
+    const numeros = linhasDiagrama
+      .flat()
+      .map(Number);
+
+    const total = numeros.length;
+
+    const diagrama = document.createElement("div");
+
+    diagrama.className = "diagrama-tiragem";
+
+    // Cruz Celta com dez cartas.
+
+    if (total === 10) {
+
+      diagrama.classList.add("diagrama-cruz-celta");
+
+      const posicoes = {
+        3: [1, 2],
+        5: [2, 1],
+        1: [2, 2],
+        6: [2, 3],
+        10: [2, 6],
+        2: [3, 2],
+        4: [3, 3],
+        7: [3, 6],
+        8: [4, 6],
+        9: [5, 6]
+      };
+
+      numeros.forEach(function(numero) {
+
+        const carta = criarCartaDiagrama(numero);
+
+        const posicao = posicoes[numero];
+
+        if (posicao) {
+
+          carta.style.gridRow = posicao[0];
+          carta.style.gridColumn = posicao[1];
+
+        }
+
+        diagrama.appendChild(carta);
+
+      });
+
+      return diagrama;
+
+    }
+
+    // Demais tiragens: respeita as linhas originais.
+
+    linhasDiagrama.forEach(function(linhaNumeros) {
+
+      const linha = document.createElement("div");
+
+      linha.className = "diagrama-linha";
+
+      linhaNumeros.forEach(function(numero) {
+
+        linha.appendChild(
+          criarCartaDiagrama(numero)
+        );
+
+      });
+
+      diagrama.appendChild(linha);
+
+    });
+
+    return diagrama;
+
+  }
+
+  // Interpreta cada linha do conteúdo.
+
+  let i = 0;
+
+  while (i < linhas.length) {
+
+    const linha = linhas[i];
+    const textoLinha = linha.trim();
+
+    if (!textoLinha) {
+
+      encerrarLista();
+      i++;
+      continue;
+
+    }
+
+    // Detecta os diagramas.
+
+    if (ehLinhaDeDiagrama(linha)) {
+
+      encerrarLista();
+
+      const linhasDiagrama = [];
+
+      while (i < linhas.length) {
+
+        if (ehLinhaDeDiagrama(linhas[i])) {
+
+          const numeros = linhas[i]
+            .match(/\d+/g)
+            .map(Number);
+
+          linhasDiagrama.push(numeros);
+
+          i++;
+
+          continue;
+
+        }
+
+        if (
+          !linhas[i].trim() &&
+          i + 1 < linhas.length &&
+          ehLinhaDeDiagrama(linhas[i + 1])
+        ) {
+
+          i++;
+          continue;
+
+        }
+
+        break;
+
+      }
+
+      container.appendChild(
+        criarDiagrama(linhasDiagrama)
+      );
+
+      continue;
+
+    }
+
+    // Títulos principais.
+
+    if (textoLinha.startsWith("## ")) {
+
+      encerrarLista();
+
+      const titulo = document.createElement("h3");
+
+      formatarTexto(
+        titulo,
+        textoLinha.replace(/^##\s+/, "")
+      );
+
+      container.appendChild(titulo);
+
+      i++;
+      continue;
+
+    }
+
+    // Subtítulos.
+
+    if (textoLinha.startsWith("### ")) {
+
+      encerrarLista();
+
+      const titulo = document.createElement("h4");
+
+      formatarTexto(
+        titulo,
+        textoLinha.replace(/^###\s+/, "")
+      );
+
+      container.appendChild(titulo);
+
+      i++;
+      continue;
+
+    }
+
+    // Listas.
+
+    if (textoLinha.startsWith("- ")) {
+
+      if (!listaAtual) {
+        listaAtual = document.createElement("ul");
+      }
+
+      const item = document.createElement("li");
+
+      formatarTexto(
+        item,
+        textoLinha.replace(/^-\s+/, "")
+      );
+
+      listaAtual.appendChild(item);
+
+      i++;
+      continue;
+
+    }
+
+    // Parágrafos normais.
+
+    encerrarLista();
 
     const paragrafo = document.createElement("p");
 
-    paragrafo.textContent = textoLimpo;
+    formatarTexto(paragrafo, textoLinha);
 
     container.appendChild(paragrafo);
 
-  });
+    i++;
+
+  }
+
+  encerrarLista();
 
 }
 
@@ -1117,8 +1480,6 @@ function mostrarConteudoAula(dados, carta) {
   titulo.textContent = dados.nome || carta.nome;
 
   introducao.textContent = dados.introducao || "";
-
-  // As aulas são apresentadas sem fotos dos Arcanos.
 
   areaImagem.replaceChildren();
   areaImagem.hidden = true;
@@ -1200,8 +1561,6 @@ function mostrarConteudoAula(dados, carta) {
   });
 
 
-  // Controla os botões de navegação entre cartas.
-
   const cartas = obterCartasAtuais();
 
   const botaoAnterior = document.getElementById(
@@ -1226,9 +1585,6 @@ function mostrarConteudoAula(dados, carta) {
 
   }
 
-
-  // Ajusta somente os botões de voltar que pertencem
-  // à página da aula, sem interferir nas outras telas.
 
   const botoesVoltarAula = document.querySelectorAll(
     "#tela-aula-carta .botao-voltar"
@@ -1304,6 +1660,336 @@ async function abrirBiblioteca() {
 
 
 // ==========================================
+// METODOLOGIA DE TIRAGEM
+// ABRIR A BIBLIOTECA
+// ==========================================
+
+async function abrirMetodologia() {
+
+  try {
+
+    const temAcesso = await verificarAcesso();
+
+    if (!temAcesso) {
+
+      alert(
+        "A Metodologia de Tiragem será liberada após a confirmação do pagamento."
+      );
+
+      mostrarTela("pagamento");
+      return;
+
+    }
+
+    const lista = document.getElementById(
+      "lista-aulas-metodologia"
+    );
+
+    if (!lista) {
+
+      throw new Error(
+        "Não foi encontrada a área de Metodologia no HTML."
+      );
+
+    }
+
+    lista.replaceChildren();
+
+    const carregando = document.createElement("p");
+
+    carregando.textContent = "Carregando as aulas...";
+
+    lista.appendChild(carregando);
+
+    const {
+      data,
+      error
+    } = await clienteSupabase
+      .from("aulas_metodologia")
+      .select(
+        "id,numero,nome,introducao,conteudo,exemplo_pratico,exercicio,avaliacao,ordem"
+      )
+      .order("ordem", { ascending: true })
+      .order("numero", { ascending: true });
+
+    if (error) {
+
+      console.error(
+        "Erro ao buscar metodologia:",
+        error
+      );
+
+      throw new Error(
+        "Não foi possível carregar as aulas de metodologia."
+      );
+
+    }
+
+    aulasMetodologia = data || [];
+
+    lista.replaceChildren();
+
+    if (aulasMetodologia.length === 0) {
+
+      const mensagem = document.createElement("p");
+
+      mensagem.textContent =
+        "As aulas de Metodologia de Tiragem estão sendo preparadas. Em breve, novos conteúdos estarão disponíveis.";
+
+      lista.appendChild(mensagem);
+
+    } else {
+
+      aulasMetodologia.forEach(function(aula, indice) {
+
+        const artigo = document.createElement("article");
+
+        artigo.className = "carta-card";
+
+        const numero = document.createElement("span");
+
+        numero.className = "sobretitulo";
+
+        numero.textContent =
+          "AULA " + String(aula.numero).padStart(2, "0");
+
+        const titulo = document.createElement("h3");
+
+        titulo.textContent = aula.nome;
+
+        const botao = criarBotaoNavegacao(
+          "ACESSAR AULA →",
+
+          function() {
+            abrirAulaMetodologia(indice);
+          }
+        );
+
+        artigo.append(
+          numero,
+          titulo,
+          botao
+        );
+
+        lista.appendChild(artigo);
+
+      });
+
+    }
+
+    mostrarTela("metodologia");
+
+  } catch (error) {
+
+    console.error(
+      "Erro ao abrir metodologia:",
+      error
+    );
+
+    alert(error.message);
+
+  }
+
+}
+
+
+// ==========================================
+// METODOLOGIA DE TIRAGEM
+// ABRIR UMA AULA
+// ==========================================
+
+async function abrirAulaMetodologia(indice) {
+
+  try {
+
+    const temAcesso = await verificarAcesso();
+
+    if (!temAcesso) {
+
+      alert(
+        "É necessário ter um pagamento aprovado para acessar as aulas."
+      );
+
+      mostrarTela("pagamento");
+      return;
+
+    }
+
+    const aula = aulasMetodologia[indice];
+
+    if (!aula) {
+
+      alert(
+        "Não foi possível localizar esta aula."
+      );
+
+      return;
+
+    }
+
+    indiceAulaMetodologiaAtual = indice;
+
+    const titulo = document.getElementById(
+      "metodologia-aula-titulo"
+    );
+
+    const introducao = document.getElementById(
+      "metodologia-aula-introducao"
+    );
+
+    const conteudo = document.getElementById(
+      "metodologia-aula-conteudo"
+    );
+
+    if (!titulo || !introducao || !conteudo) {
+
+      throw new Error(
+        "Não foi encontrada a estrutura da aula de metodologia no HTML."
+      );
+
+    }
+
+    titulo.textContent = aula.nome || "Aula de Metodologia";
+
+    introducao.textContent = aula.introducao || "";
+
+    conteudo.replaceChildren();
+
+    const secoes = [
+
+      [
+        "Conteúdo da aula",
+        aula.conteudo
+      ],
+
+      [
+        "Exemplo prático",
+        aula.exemplo_pratico
+      ],
+
+      [
+        "Exercício de aprendizagem",
+        aula.exercicio
+      ],
+
+      [
+        "Avaliação",
+        aula.avaliacao
+      ]
+
+    ];
+
+    secoes.forEach(function(secao) {
+
+      if (!secao[1]) {
+        return;
+      }
+
+      const bloco = document.createElement("section");
+
+      bloco.className = "aula-secao";
+
+      const subtitulo = document.createElement("h3");
+
+      subtitulo.textContent = secao[0];
+
+      bloco.appendChild(subtitulo);
+
+      adicionarParagrafos(
+        bloco,
+        secao[1]
+      );
+
+      conteudo.appendChild(bloco);
+
+    });
+
+
+    // Configura a navegação entre as aulas.
+
+    const botaoAnterior = document.getElementById(
+      "metodologia-aula-anterior"
+    );
+
+    const botaoProxima = document.getElementById(
+      "metodologia-aula-proxima"
+    );
+
+    if (botaoAnterior) {
+
+      botaoAnterior.disabled =
+        indiceAulaMetodologiaAtual === 0;
+
+      botaoAnterior.onclick = function() {
+        navegarAulaMetodologia(-1);
+      };
+
+    }
+
+    if (botaoProxima) {
+
+      botaoProxima.disabled =
+        indiceAulaMetodologiaAtual === aulasMetodologia.length - 1;
+
+      botaoProxima.onclick = function() {
+        navegarAulaMetodologia(1);
+      };
+
+    }
+
+    mostrarTela("aula-metodologia");
+
+  } catch (error) {
+
+    console.error(
+      "Erro ao abrir aula de metodologia:",
+      error
+    );
+
+    alert(error.message);
+
+  }
+
+}
+
+
+// ==========================================
+// METODOLOGIA DE TIRAGEM
+// NAVEGAR ENTRE AS AULAS
+// ==========================================
+
+function navegarAulaMetodologia(direcao) {
+
+  const novoIndice =
+    indiceAulaMetodologiaAtual + direcao;
+
+  if (
+    novoIndice < 0 ||
+    novoIndice >= aulasMetodologia.length
+  ) {
+
+    return;
+
+  }
+
+  abrirAulaMetodologia(novoIndice);
+
+}
+
+
+// ==========================================
+// METODOLOGIA DE TIRAGEM
+// VOLTAR À BIBLIOTECA
+// ==========================================
+
+function voltarMetodologia() {
+
+  abrirMetodologia();
+
+}
+
+
+// ==========================================
 // SAIR DA CONTA
 // ==========================================
 
@@ -1332,31 +2018,52 @@ async function sairDaConta() {
 
 }
 
+
 // ==========================================
 // RETORNO DO MERCADO PAGO
 // ==========================================
 
 (async function verificarRetornoMercadoPago() {
-  const parametros = new URLSearchParams(window.location.search);
+
+  const parametros = new URLSearchParams(
+    window.location.search
+  );
+
   const status = parametros.get("pagamento");
 
   if (!status) return;
 
   if (status === "sucesso") {
+
     try {
+
       const temAcesso = await verificarAcesso();
 
       if (temAcesso) {
+
         mostrarTela("aluno");
+
       } else {
+
         mostrarTela("pagamento");
+
       }
+
     } catch (erro) {
-      console.error("Erro ao verificar pagamento:", erro);
+
+      console.error(
+        "Erro ao verificar pagamento:",
+        erro
+      );
+
       mostrarTela("pagamento");
+
     }
+
   } else {
+
     mostrarTela("pagamento");
+
   }
 
   parametros.delete("pagamento");
@@ -1366,5 +2073,10 @@ async function sairDaConta() {
     (parametros.toString() ? "?" + parametros.toString() : "") +
     window.location.hash;
 
-  window.history.replaceState({}, document.title, novaUrl);
+  window.history.replaceState(
+    {},
+    document.title,
+    novaUrl
+  );
+
 })();
